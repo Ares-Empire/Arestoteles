@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "vault"
 SAMPLES = ROOT / "docs" / "samples"
 START = datetime(2026, 10, 24, 16, 5, tzinfo=UTC)   # 18:05 in Berlin
-APP = {"Authorization": "Bearer patrik-token"}
+APP = {"Authorization": "Bearer owner-token"}
 TEST_IDENTITY = ["-c", "user.name=Test Laptop", "-c", "user.email=laptop@example.com"]
 
 
@@ -64,7 +65,7 @@ class World:
         git(tmp, "clone", "--quiet", str(self.remote), str(self.vault))
         git(tmp, "clone", "--quiet", str(self.remote), str(self.laptop))
         self.pb_records: dict[str, dict] = {
-            "patrik-token": {"id": "userone00000001", "approved": True, "services": ["empire", "arestoteles"]},
+            "owner-token": {"id": "userone00000001", "approved": True, "services": ["empire", "arestoteles"]},
             "other-token": {"id": "usertwo00000002", "approved": True, "services": ["empire"]},
             # approved and given the service (an approval grants what an account asks for), but not the owner
             "stranger-token": {"id": "userthree000003", "approved": True, "services": ["empire", "arestoteles"]},
@@ -83,8 +84,12 @@ class World:
         return httpx.Response(200, json={"token": "renewed", "record": record})
 
     def settings(self, **overrides) -> Settings:
-        return Settings(vault=self.vault, sync_interval=3600, models=self.tmp / "models",
-                        search_cache=self.tmp / "search", **overrides)
+        settings = Settings.from_env({
+            "ARESTOTELES_AUTHOR_NAME": "Alex (Arestoteles app)",
+            "ARESTOTELES_AUTHOR_EMAIL": "alex@example.com",
+        })
+        return replace(settings, vault=self.vault, sync_interval=3600, models=self.tmp / "models",
+                       search_cache=self.tmp / "search", **overrides)
 
     def search(self, embedder: FakeEmbedder | None = None, background: bool = False) -> Search:
         """The search with the fake meaning model; by default it embeds right away (no background thread)."""

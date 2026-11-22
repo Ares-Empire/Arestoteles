@@ -12,7 +12,7 @@ from conftest import APP, git, note, position, edit
 PRESS = "Topics/Printing press/Printing press.md"
 SPREAD = "Topics/Printing press/Spread of print.md"
 DISCUSS = "2026-10-23 2110 discuss Printing press"   # the fixture's "discuss later" mark on Printing press#1
-APP_AUTHOR = "Patrik Breeck (Arestoteles app) <287037715+carlsenares@users.noreply.github.com>"
+APP_AUTHOR = "Alex (Arestoteles app) <alex@example.com>"
 
 
 def file(world, path: str) -> str:
@@ -76,7 +76,7 @@ def test_reword_position(client, world):
     assert last_commit(world).endswith("|App: reword position 1 (Printing press)")
 
 
-def test_reword_of_a_draft_makes_it_patriks_words(client, world):
+def test_reword_of_a_draft_makes_it_the_owners_words(client, world):
     answer = edit(client, op="reword_position", position="Printing press#2", text="Printers printed what sold.")
     assert position(answer.json()["vault"], "Printing press#2")["draft"] is False
 

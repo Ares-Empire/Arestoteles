@@ -36,7 +36,7 @@ def test_request_language(client, header, expected):
     ("/vault", "unknown-token", 401, "unauthenticated"),
     ("/vault", "other-token", 403, "forbidden"),
     ("/vault", "stranger-token", 403, "forbidden"),
-    ("/notes/Nowhere/source", "patrik-token", 404, "unknown_note"),
+    ("/notes/Nowhere/source", "owner-token", 404, "unknown_note"),
     ("/missing", None, 404, "unknown_route"),
 ])
 def test_errors_in_both_languages(client, path, token, status, key, language_):
@@ -60,8 +60,8 @@ def test_only_the_owner_gets_in(world, method, path, body):
     assert (stranger.status_code, stranger.json()) == (403, {"error": text("forbidden").en})
     world.owners.clear()
     nobody = TestClient(create_app(world.service()))
-    patrik = nobody.request(method, BASE + path, json=body, headers=APP)
-    assert (patrik.status_code, patrik.json()) == (403, {"error": text("forbidden").en})
+    owner_response = nobody.request(method, BASE + path, json=body, headers=APP)
+    assert (owner_response.status_code, owner_response.json()) == (403, {"error": text("forbidden").en})
 
 
 def test_the_owner_list_comes_from_the_environment():

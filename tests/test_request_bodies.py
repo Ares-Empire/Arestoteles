@@ -47,7 +47,7 @@ def request_chunks(app, chunks, headers=(), path=PREFIX + "/edits"):
 
 @pytest.mark.parametrize("token,status,key", [
     (b"", 401, "unauthenticated"), (b"unknown-token", 401, "unauthenticated"),
-    (b"stranger-token", 403, "forbidden"), (b"patrik-token", 503, "login_unavailable"),
+    (b"stranger-token", 403, "forbidden"), (b"owner-token", 503, "login_unavailable"),
 ])
 @pytest.mark.parametrize("length", [b"1", str(BODY_LIMIT + 1).encode()])
 def test_login_precedes_any_body_read(service, world, token, status, key, length):
@@ -73,7 +73,7 @@ def test_oversized_body_is_refused_before_parsing(service, monkeypatch, length, 
         pytest.fail("An oversized request reached the edit service")
 
     monkeypatch.setattr(service, "edit", unexpected_edit)
-    headers = [(b"authorization", b"Bearer patrik-token"), (b"accept-language", language)]
+    headers = [(b"authorization", b"Bearer owner-token"), (b"accept-language", language)]
     if length is not None:
         headers.append((b"content-length", length))
     status, response_headers, body, received = request_chunks(
@@ -87,11 +87,11 @@ def test_oversized_body_is_refused_before_parsing(service, monkeypatch, length, 
 @pytest.mark.parametrize("length", [None, b"1"])
 def test_owner_can_send_a_whole_note_at_the_byte_limit(client, service, length):
     source = client.get(PREFIX + "/notes/Spread of print/source",
-                        headers={"Authorization": "Bearer patrik-token"}).json()
+                        headers={"Authorization": "Bearer owner-token"}).json()
     payload = {"op": "edit_note", "note": source["id"], "version": source["version"], "markdown": source["markdown"]}
     body = json.dumps(payload).encode()
     body += b" " * (BODY_LIMIT - len(body))
-    headers = [(b"authorization", b"Bearer patrik-token")]
+    headers = [(b"authorization", b"Bearer owner-token")]
     if length is not None:
         headers.append((b"content-length", length))
     status, _, data, received = request_chunks(create_app(service), [body[:100], body[100:]], headers)
@@ -113,5 +113,5 @@ def test_another_body_route_inherits_the_checks(service):
     status, _, _, received = request_chunks(app, [b"{}"], path="/another-body")
     assert (status, received) == (401, [])
     status, _, _, _ = request_chunks(app, [b"x" * (BODY_LIMIT + 1)],
-                                     [(b"authorization", b"Bearer patrik-token")], path="/another-body")
+                                     [(b"authorization", b"Bearer owner-token")], path="/another-body")
     assert status == 413

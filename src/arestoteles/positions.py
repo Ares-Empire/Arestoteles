@@ -120,7 +120,7 @@ class Entry:
     line: int
     date: str
     position: int | None
-    text: str           # what Patrik thought (source form)
+    text: str           # what the owner thought (source form)
     why: str | None     # what changed it
 
 

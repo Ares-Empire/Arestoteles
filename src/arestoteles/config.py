@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+DEFAULT_AUTHOR_NAME = "Arestoteles app"
+DEFAULT_AUTHOR_EMAIL = "arestoteles@example.invalid"
+
 
 def _ids(value: str | None) -> frozenset[str]:
     """A comma-separated list of account ids; blanks and empty entries are dropped."""
@@ -40,6 +43,8 @@ class Settings:
     search_model: str = "embeddinggemma-300m-q4"   # an id in meaning.MODELS; "off": words only
     search_cache: Path = Path("/var/lib/arestoteles/search")
     search_threads: int = 2   # CPU threads of the model (the server has 4 cores)
+    author_name: str = DEFAULT_AUTHOR_NAME
+    author_email: str = DEFAULT_AUTHOR_EMAIL
 
     @property
     def tz(self) -> ZoneInfo:
@@ -65,4 +70,6 @@ class Settings:
             search_model=env.get("ARESTOTELES_SEARCH_MODEL", d.search_model).strip(),
             search_cache=Path(env.get("ARESTOTELES_SEARCH_CACHE", d.search_cache)),
             search_threads=int(env.get("ARESTOTELES_SEARCH_THREADS", d.search_threads)),
+            author_name=env.get("ARESTOTELES_AUTHOR_NAME") or d.author_name,
+            author_email=env.get("ARESTOTELES_AUTHOR_EMAIL") or d.author_email,
         )

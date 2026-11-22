@@ -55,7 +55,7 @@ class VaultService:
                  repo: Repo | None = None, search: Search | None = None):
         self.settings = settings
         self.root: Path = settings.vault
-        self.repo = repo or Repo(self.root)
+        self.repo = repo or Repo(self.root, author_name=settings.author_name, author_email=settings.author_email)
         self.auth = auth
         self.clock = clock
         self.search = search or Search.from_settings(settings)   # follows every rebuild (docs/API.md → Search)
