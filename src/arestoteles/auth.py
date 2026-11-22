@@ -1,7 +1,7 @@
 """The Empire login check (ares-empire/docs/ACCOUNTS.md → How a service checks a login), as Aresus does it.
 
 PocketBase's auth-refresh must answer 200, the account must be approved with `arestoteles` in its services, and its
-id must be one of the owners (EMPIRE_ALLOWED_USERS, as Aresium's): Arestoteles holds Patrik's Weltbild only and is
+id must be one of the owners (EMPIRE_ALLOWED_USERS, as Aresium's): Arestoteles holds the owner's Weltbild only and is
 never opened to others, while any account can ask for the service and an approval grants it. No owners listed means
 nobody gets in. Answers are cached 60 s per token, keyed by the token's SHA-256 (the token itself is never kept or
 logged). Outages are never cached.

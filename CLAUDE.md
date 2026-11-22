@@ -42,9 +42,10 @@ deploy/  (unit, Aresync hook, install)
 
 ## Rules
 
-- **Patrik's vault is his.** The real vault (`~/Documents/Patrik Breeck/Weltbild`) is read only for development:
+- **The owner's real vault is read only for development.** Its local path is `~/Documents/<owner name>/Weltbild`:
   never write to it, never copy its notes into this repo, a test or a log. `tests/test_real_vault.py` works on a
-  temporary copy and prints and asserts counts only. The fixture vault and the samples are made up.
+  temporary copy and prints and asserts counts only. It reads the name from `$ARES_OWNER_FILE` if set, otherwise
+  from `~/.config/ares-empire/owner.json`. The fixture vault and the samples are made up.
 - Edits follow the vault's rules and live in `edits.py` with tests: positions keep bold, numbering, `→` links and
   Positions.md's embeds; changed or dropped views go to "How my view changed" (with `, position N` so they attach to
   their position); `updated` is set; quick notes are verbatim (a "discuss later" mark or a note about a note or
@@ -71,7 +72,7 @@ deploy/  (unit, Aresync hook, install)
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/python -m pytest -q          # needs git and ruby; the real-vault test runs only on Patrik's Mac
+.venv/bin/python -m pytest -q          # needs git and ruby; real-vault tests need the local owner file and vault
 .venv/bin/python -m arestoteles.meaning fetch --dir models     # the meaning model (git-ignored), for the model test
 ARESTOTELES_VAULT=/tmp/vault-copy ARESTOTELES_PULL=0 ARESTOTELES_PUSH=0 ARESTOTELES_MODELS=models \
   ARESTOTELES_SEARCH_CACHE=/tmp/arestoteles-search .venv/bin/python -m arestoteles

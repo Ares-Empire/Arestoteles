@@ -17,8 +17,6 @@ Two parts on the empire's server, both from the checkout `/root/Arestoteles` (a 
 #    host alias github-weltbild in /root/.ssh/config, so the clone needs no sshCommand setting.
 install -d -m 700 /var/lib/arestoteles
 git clone github-weltbild:carlsenares/opinions.git /var/lib/arestoteles/vault
-git -C /var/lib/arestoteles/vault config user.name "Patrik Breeck (Arestoteles app)"
-git -C /var/lib/arestoteles/vault config user.email "287037715+carlsenares@users.noreply.github.com"
 ruby --version                                  # the check needs it (apt install ruby if missing)
 
 # 2. The code: main with this branch merged
@@ -26,7 +24,7 @@ cd /root/Arestoteles && git pull --ff-only
 python3 -m venv .venv && .venv/bin/pip install -q -e .   # editable: a pulled change needs only a restart
 
 # 3. The owner: only these Empire accounts get in (PocketBase user ids, comma-separated; empty = nobody)
-echo 'EMPIRE_ALLOWED_USERS=<Patrik'"'"'s user id>' >> /root/Arestoteles/vault.env && chmod 600 /root/Arestoteles/vault.env
+echo "EMPIRE_ALLOWED_USERS=<the owner's user id>" >> /root/Arestoteles/vault.env && chmod 600 /root/Arestoteles/vault.env
 
 # 4. The unit
 cp deploy/arestoteles.service /etc/systemd/system/
@@ -37,12 +35,14 @@ journalctl -u arestoteles -n 20                          # "vault built at …: 
 ```
 
 Settings go in `/root/Arestoteles/vault.env`. **Required:** `EMPIRE_ALLOWED_USERS`, the PocketBase ids of the accounts
-that may use the app (Patrik's; comma-separated). Unset or empty, nobody gets in (every login answers 403) and the
+that may use the app (the owner's, comma-separated). Unset or empty, nobody gets in (every login answers 403) and the
 service logs "EMPIRE_ALLOWED_USERS is empty" at start. The rest is optional (the defaults fit this server): `ARESTOTELES_VAULT`
 (`/var/lib/arestoteles/vault`), `EMPIRE_AUTH_URL` (`http://127.0.0.1:8090`), `HOST`/`PORT` (`127.0.0.1`/`8099`),
 `ARESTOTELES_SYNC_INTERVAL` (60), `ARESTOTELES_PULL`/`ARESTOTELES_PUSH` (1; 0 turns fetching/pushing off),
 `ARESTOTELES_RUBY` (`ruby`), `ARESTOTELES_TZ` (`Europe/Berlin`),
 `ARESTOTELES_REQUIRE_VERSIONS` (0; enable after the staged rollout below).
+`ARESTOTELES_AUTHOR_NAME` and `ARESTOTELES_AUTHOR_EMAIL` set the Git identity for vault edits and rebases.
+Unset or empty values default to `Arestoteles app` and `arestoteles@example.invalid`, respectively.
 
 ## Meaning search (`GET /search`)
 
@@ -121,6 +121,10 @@ Then `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`, a
 `curl -s https://www.ares-empire.de/api/arestoteles/health`.
 
 ## Updates (Aresync)
+
+To preserve the live vault commit identity, set `ARESTOTELES_AUTHOR_NAME` and `ARESTOTELES_AUTHOR_EMAIL` in
+`/root/Arestoteles/vault.env` before Aresync pulls this change and restarts `arestoteles.service`. The service reads
+the settings at startup and uses them for new vault commits and for the committer identity when it rebases.
 
 ### Edit-safety rollout (225)
 
@@ -234,7 +238,7 @@ used (`AUTH_PASSWORD_HASH`, `AUTH_SESSION_SECRET`, `ALPACA_PAPER_KEY`, `ALPACA_P
 website's `/sso` hand-off was removed, 2026-10-25); the trading
 ones (`DATABASE_URL`, `TELEGRAM_*`, `ANTHROPIC_API_KEY`, `ARESIUM_API_TOKEN`, `EDGAR_USER_AGENT`, `FINNHUB_API_KEY`) can
 go, as can the git-ignored `config/config.toml`, `data/` and `logs/` if present. The Telegram bot account itself
-(BotFather) is Patrik's to delete.
+(BotFather) is the owner's to delete.
 
 ## The website
 

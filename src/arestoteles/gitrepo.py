@@ -1,7 +1,7 @@
 """The server's clone of the vault: the few git commands the sync loop and the edits need.
 
-Commits (and rebased commits) are written as the Arestoteles app (docs/API.md), set per command with `-c`, so the
-clone's own git config is never changed. Network commands have a timeout and never prompt.
+The app's configured Git identity (docs/API.md) is set per command with `-c`, so the clone's own git config is
+never changed. Network commands have a timeout and never prompt.
 """
 
 from __future__ import annotations
@@ -11,10 +11,9 @@ import os
 import subprocess
 from pathlib import Path
 
-log = logging.getLogger("arestoteles")
+from .config import DEFAULT_AUTHOR_EMAIL, DEFAULT_AUTHOR_NAME
 
-AUTHOR_NAME = "Patrik Breeck (Arestoteles app)"
-AUTHOR_EMAIL = "287037715+carlsenares@users.noreply.github.com"
+log = logging.getLogger("arestoteles")
 
 
 class GitError(Exception):
@@ -22,16 +21,19 @@ class GitError(Exception):
 
 
 class Repo:
-    def __init__(self, root: Path, remote: str = "origin", timeout: float = 60.0):
+    def __init__(self, root: Path, remote: str = "origin", timeout: float = 60.0, *,
+                 author_name: str = DEFAULT_AUTHOR_NAME, author_email: str = DEFAULT_AUTHOR_EMAIL):
         self.root = root
         self.remote = remote
         self.timeout = timeout
+        self.author_name = author_name
+        self.author_email = author_email
         self._env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
 
     def git(self, *args: str, check: bool = True, identity: bool = False) -> subprocess.CompletedProcess:
         command = ["git"]
         if identity:
-            command += ["-c", f"user.name={AUTHOR_NAME}", "-c", f"user.email={AUTHOR_EMAIL}"]
+            command += ["-c", f"user.name={self.author_name}", "-c", f"user.email={self.author_email}"]
         command += ["-C", str(self.root), *args]
         try:
             done = subprocess.run(command, capture_output=True, text=True, timeout=self.timeout, env=self._env)

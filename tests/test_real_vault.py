@@ -1,8 +1,10 @@
-"""Patrik's real vault, read-only: runs only where it exists (his Mac). It is copied to a temporary folder first and
+"""The owner's real vault, read-only: runs only where it exists. It is copied to a temporary folder first and
 nothing is written to the original. Only counts are printed and asserted, never content (also not on failure)."""
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import shutil
 import time
@@ -22,17 +24,28 @@ from arestoteles.search import SearchIndex
 from conftest import APP, World, edit
 from linecheck import check_note, problems
 
-REAL = Path.home() / "Documents" / "Patrik Breeck" / "Weltbild"
 LINK = re.compile(r"!?\[\[([^\[\]\n]+?)\]\]")
 NUMBERED = re.compile(r"^\d+[.)] ")
-
-pytestmark = pytest.mark.skipif(not REAL.is_dir(), reason="the real vault is only on Patrik's Mac")
 
 
 @pytest.fixture(scope="module")
 def copy(tmp_path_factory) -> Path:
+    owner_file = Path(os.environ.get("ARES_OWNER_FILE", "~/.config/ares-empire/owner.json")).expanduser()
+    try:
+        name = json.loads(owner_file.read_text(encoding="utf-8"))["name"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pytest.skip("the local owner file is unavailable or invalid")
+    if not isinstance(name, str) or not name.strip() or name in {".", ".."} or Path(name).name != name:
+        pytest.skip("the local owner file has an invalid name")
+    real = Path.home() / "Documents" / name / "Weltbild"
+    if not real.is_dir():
+        pytest.skip("the real vault is unavailable")
+
     target = tmp_path_factory.mktemp("real") / "vault"
-    shutil.copytree(REAL, target, symlinks=True, ignore=shutil.ignore_patterns(".trash", "workspace*.json"))
+    try:
+        shutil.copytree(real, target, symlinks=True, ignore=shutil.ignore_patterns(".trash", "workspace*.json"))
+    except OSError:
+        pytest.fail("could not copy the real vault", pytrace=False)
     return target
 
 

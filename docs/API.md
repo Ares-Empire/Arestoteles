@@ -1,4 +1,4 @@
-# Arestoteles API (version 1): Patrik's Weltbild vault for the iPhone app
+# Arestoteles API (version 1): the owner's Weltbild vault for the iPhone app
 
 Decided 2026-10-24 ([ares-empire/docs/ARESTOTELES-APP.md](https://github.com/Ares-Empire/ares-empire/blob/main/docs/ARESTOTELES-APP.md)).
 The server reads the vault and does every rule of it; the app only displays and sends edits.
@@ -9,8 +9,8 @@ keeping the path). JSON, UTF-8. Dates `YYYY-MM-DD` (Berlin), timestamps ISO 8601
 **Auth:** `Authorization: Bearer <Empire token>`, checked like every Empire service
 ([ACCOUNTS.md → How a service checks a login](https://github.com/Ares-Empire/ares-empire/blob/main/docs/ACCOUNTS.md#how-a-service-checks-a-login)):
 `auth-refresh` answers 200, `services` contains `arestoteles`, and the account's id is in `EMPIRE_ALLOWED_USERS` (the
-owner, as in Aresium; empty = nobody, 2026-10-25: the vault is Patrik's alone, while any account can ask for the
-service and an approval grants it); cached 60 s per token. Errors are
+owner, as in Aresium, with empty meaning nobody). Only the owner can access the vault (owner, 2026-10-25), while any
+account can ask for the service and an approval grants it. The result is cached for 60 s per token. Errors are
 `{"error": "<one sentence>"}` in the request's language (`Accept-Language`, ares-empire/docs/LANGUAGES.md):
 `401` token rejected · `403` no `arestoteles` service or not the owner · `503` account server unreachable · `404` unknown note or
 position · `409` changed elsewhere (body adds `"current"`, see Edits) · `422` an edit that cannot apply ·
@@ -20,7 +20,7 @@ Vault content (titles, text, glossary) is never translated.
 **The vault** is the git repo `carlsenares/opinions` (Obsidian; its rules are its own `CLAUDE.md`). The server keeps a
 clone at `/var/lib/arestoteles/vault` (deploy key, read + write), pulls every 60 s and rebuilds the index when the commit
 changed. Edits are written there, checked with the vault's own check (`ruby -E UTF-8:UTF-8 .tools/check.rb`), committed
-as `Patrik Breeck (Arestoteles app) <287037715+carlsenares@users.noreply.github.com>` and pushed.
+with the Git identity configured by `ARESTOTELES_AUTHOR_NAME` and `ARESTOTELES_AUTHOR_EMAIL`, then pushed.
 
 ## Routes
 
@@ -132,7 +132,7 @@ interface Position {
   text: Text;                     // the sentence without its bold markers, "(draft)" and the → links
   title: Text;                    // CONTRACT ADDITION (2026-10-24, short cards): the bold part alone, without a trailing
                                   // ",", ";" or ":"; the whole text when nothing or everything is bold
-  draft: boolean;                 // marked "(draft)": worded by Claude, not yet confirmed by Patrik
+  draft: boolean;                 // marked "(draft)": worded by Claude, awaiting the owner's confirmation
   evidence: string[];             // note ids from the "→ [[…]], [[…]]" part
   history: { date: string; text: Text; why: Text | null }[];   // from the note's "## How my view changed", newest first
 }
@@ -165,7 +165,7 @@ type Edit =
         // a topic overview's "## My position" (created after the summary box if missing), or "Positions" (across topics)
   | { op: "set_confidence"; note: string; version?: string; confidence: "solid" | "my-read" | "shaky" }
   | { op: "adopt_callout"; note: string; callout: number; version: string }
-        // Patrik agrees: the callout's text becomes a normal paragraph in its place (vault voice rule 2)
+        // The owner agrees: the callout's text becomes a normal paragraph in its place (vault voice rule 2)
   | { op: "dismiss_callout"; note: string; callout: number; version: string }
   | { op: "edit_note"; note: string; version: string; markdown: string }   // the free editor: the whole body
   | { op: "quick_note"; text: string; about?: string | null; version?: string; kind?: "note" | "discuss" }
@@ -185,7 +185,7 @@ interface EditResult {
 ```
 
 Rules every edit follows (they are the vault's own, `CLAUDE.md` there):
-- Positions are Patrik's words: text is used as given, trimmed, one sentence; the server keeps the bold, the numbering,
+- Positions are the owner's words: text is used as given, trimmed, one sentence; the server keeps the bold, the numbering,
   the `→` links and Positions.md's embeds intact, and renumbers after a drop.
 - `change_position` / `drop_position` write `- **YYYY-MM-DD:** I thought: <old text>. What changed it: <why>` under
   `## How my view changed` on the same note (created before `## Sources`, else at the end), newest first. Beliefs change;
@@ -194,7 +194,7 @@ Rules every edit follows (they are the vault's own, `CLAUDE.md` there):
   `- **2026-10-24, position 2:** I thought: …`, and `Position.history` is the entries naming its number. A
   `drop_position` entry has no number (the position is gone); after a drop, entries of the dropped position lose their
   number and those of later positions are renumbered with the list. An entry without a number belongs to no position.
-- CONTRACT ADDITION: `reword_position` and `change_position` remove "(draft)": the new words are Patrik's (a draft
+- CONTRACT ADDITION: `reword_position` and `change_position` remove "(draft)": the new words are the owner's (a draft
   is a position worded by Claude). `add_position` on a topic overview without `## My position` also adds
   `![[<Topic>#My position]]` under `## By topic` on Positions.md (`changed` then lists both notes).
 - Every edit sets the note's `updated` to today; `quick_note` creates `Inbox/YYYY-MM-DD HHMM <first words>.md` with
@@ -318,7 +318,7 @@ The vault check's own warning lines, all vault content (titles, text, glossary),
 
 ## Samples
 
-`docs/samples/vault.json` (a small made-up vault, never Patrik's notes), `docs/samples/note-source.json`,
+`docs/samples/vault.json` (a small made-up vault, separate from the owner's notes), `docs/samples/note-source.json`,
 `docs/samples/edit-result.json`, `docs/samples/search.json`: used by the app's tests and sample mode. Keep them valid
 when the contract changes. The made-up vault is `tests/fixtures/vault/`: it builds exactly `vault.json` (with the
 sample's commit, build time and versions; `tests/test_samples.py`). `search.json` is the server's real answer on that
