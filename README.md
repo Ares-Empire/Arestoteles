@@ -8,7 +8,7 @@ A personal knowledge map on the phone. This is the server behind the Arestoteles
 of topics, positions, mechanisms, events and questions, keeps it indexed, searches it by meaning and applies the app's
 edits by the vault's own rules.
 
-[The app](https://patrikbreeck.com/en/apps/#arestoteles) · [Its code](https://github.com/Ares-Empire/empire-ios) ·
+[Its code](https://github.com/Ares-Empire/empire-ios) ·
 [The API](docs/API.md)
 
 ## What it does
